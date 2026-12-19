@@ -147,25 +147,16 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-
+///Operation of the interrupt (pressing USER button -> turn on LED2)
 	  if (pressed_button_user & ((HAL_GetTick() - time_of_last_pressed) >= 100) )
 	  {
 		pressed_button_user = 0;
-//		if( (HAL_GetTick() - time_of_last_pressed) < 50)
-//		{
-//			const char msg[] = "BOUNCIIIIING!!!!\r\n";
-//							HAL_UART_Transmit(&hcom_uart[COM1], (uint8_t *)msg, strlen(msg), 100);
-//		}
-////
-//		else
-//		{
+
 			if(HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == 1 )
 			{
 				const char msg[] = "Button is pressed\r\n";
 				HAL_UART_Transmit(&hcom_uart[COM1], (uint8_t *)msg, strlen(msg), 100);
 				HAL_GPIO_TogglePin(LED2_GPIO_PORT, LED2_PIN);
-
-
 			}
 
 			else
@@ -174,15 +165,9 @@ int main(void)
 				HAL_UART_Transmit(&hcom_uart[COM1], (uint8_t *)msg_r, strlen(msg_r), 100);
 			}
 
-
-
-//			time_of_last_pressed = HAL_GetTick();
-
-//		}
-
 	  }
 
-
+///Operation of the polling (turn on the LED2 if UART receives 1; turn off the LED2 if UART receives 0)
 	  uint8_t znak;
 	  if (HAL_UART_Receive(&hcom_uart[COM1], &znak, 1, 10) == HAL_OK)
 	  {
