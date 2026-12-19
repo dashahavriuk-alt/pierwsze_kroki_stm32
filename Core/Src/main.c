@@ -114,7 +114,9 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  uint32_t licznik = 0;
+
+
+
   while (1)
   {
 
@@ -122,10 +124,18 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-	  HAL_GPIO_TogglePin(LED2_GPIO_PORT, LED2_PIN);
-	  HAL_Delay(1500);
-
-	  licznik++;
+	  uint8_t znak;
+	  if (HAL_UART_Receive(&hcom_uart[COM1], &znak, 1, 100) == HAL_OK)
+	  {
+	    if (znak == '1')
+	    {
+	      HAL_GPIO_WritePin(LED2_GPIO_PORT, LED2_PIN, GPIO_PIN_SET);
+	    }
+	    else if (znak == '0')
+	    {
+	      HAL_GPIO_WritePin(LED2_GPIO_PORT, LED2_PIN, GPIO_PIN_RESET);
+	    }
+	  }
   }
   /* USER CODE END 3 */
 }
