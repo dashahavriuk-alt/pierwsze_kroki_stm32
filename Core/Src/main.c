@@ -59,15 +59,22 @@ static void MX_GPIO_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-volatile uint8_t wcisniety = 0;
-
+volatile uint8_t pressed_button_user = 0;
+volatile uint8_t released_button_user = 0;
+volatile uint32_t time_of_last_pressed = 0;
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
+	uint32_t now = HAL_GetTick();
   if (GPIO_Pin == GPIO_PIN_13)
   {
-    wcisniety = 1;
-  }
+			time_of_last_pressed = now;
+			pressed_button_user = 1;
+
+   }
+
 }
+
+
 
 /* USER CODE END 0 */
 
@@ -89,6 +96,8 @@ int main(void)
 
   /* USER CODE BEGIN Init */
 
+
+
   /* USER CODE END Init */
 
   /* Configure the system clock */
@@ -108,7 +117,7 @@ int main(void)
   BSP_LED_Init(LED_GREEN);
 
   /* Initialize USER push-button, will be used to trigger an interrupt each time it's pressed.*/
-  //BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
+  BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
 
   /* Initialize COM1 port (115200, 8 bits (7-bit data + 1 stop bit), no parity */
   BspCOMInit.BaudRate   = 115200;
@@ -123,6 +132,11 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  GPIO_InitTypeDef gpio = {0};
+    gpio.Pin  = GPIO_PIN_13;
+    gpio.Mode = GPIO_MODE_IT_RISING_FALLING;
+    gpio.Pull = GPIO_NOPULL;
+    HAL_GPIO_Init(GPIOC, &gpio);
 
 
 
@@ -133,16 +147,44 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-	  if (wcisniety)
+
+	  if (pressed_button_user & ((HAL_GetTick() - time_of_last_pressed) >= 100) )
 	  {
-	    wcisniety = 0;
-	    HAL_GPIO_TogglePin(LED2_GPIO_PORT, LED2_PIN);
-	    // tu możesz też wysłać coś po UART
+		pressed_button_user = 0;
+//		if( (HAL_GetTick() - time_of_last_pressed) < 50)
+//		{
+//			const char msg[] = "BOUNCIIIIING!!!!\r\n";
+//							HAL_UART_Transmit(&hcom_uart[COM1], (uint8_t *)msg, strlen(msg), 100);
+//		}
+////
+//		else
+//		{
+			if(HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == 1 )
+			{
+				const char msg[] = "Button is pressed\r\n";
+				HAL_UART_Transmit(&hcom_uart[COM1], (uint8_t *)msg, strlen(msg), 100);
+				HAL_GPIO_TogglePin(LED2_GPIO_PORT, LED2_PIN);
+
+
+			}
+
+			else
+			{
+				const char msg_r[] = "Button is released\r\n";
+				HAL_UART_Transmit(&hcom_uart[COM1], (uint8_t *)msg_r, strlen(msg_r), 100);
+			}
+
+
+
+//			time_of_last_pressed = HAL_GetTick();
+
+//		}
+
 	  }
 
 
 	  uint8_t znak;
-	  if (HAL_UART_Receive(&hcom_uart[COM1], &znak, 1, 100) == HAL_OK)
+	  if (HAL_UART_Receive(&hcom_uart[COM1], &znak, 1, 10) == HAL_OK)
 	  {
 	    if (znak == '1')
 	    {
@@ -223,9 +265,15 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin : PC13 */
   GPIO_InitStruct.Pin = GPIO_PIN_13;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : PA0 */
+  GPIO_InitStruct.Pin = GPIO_PIN_0;
+  GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
