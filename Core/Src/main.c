@@ -187,15 +187,62 @@ int main(void)
 
 
 
+
+
+
+
+
+
+//Speed of a gas pedal
+	  uint32_t operating_range_pedal_MIN = 409;
+	  uint32_t operating_range_pedal_MAX = 3680;
+	  uint32_t ERR_LOW = 200;
+	  uint32_t ERR_HIGH = 3885;
+	  uint32_t gas_percent;
+
+
 	  HAL_ADC_Start(&hadc1);
 	  HAL_ADC_PollForConversion(&hadc1, 10);
-	  uint32_t surowe = HAL_ADC_GetValue(&hadc1);
+	  uint32_t potentiometer_value_num = HAL_ADC_GetValue(&hadc1);
 	  HAL_ADC_Stop(&hadc1);
 
-	  uint32_t mV = surowe * 3300 / 4095;
+	  uint32_t mV = potentiometer_value_num * 3300 / 4095;
+
+	  if ( (potentiometer_value_num < ERR_LOW) || (potentiometer_value_num >ERR_HIGH))
+	  {
+		  gas_percent = 0;
+		  const char msg[] = "Pedal ERROR!\r\n";
+		  HAL_UART_Transmit(&hcom_uart[COM1], (uint8_t *)msg, strlen(msg), 100);
+
+	  }
+
+	  else
+	  {
+		  if(  (potentiometer_value_num  < operating_range_pedal_MIN) || (  potentiometer_value_num  > operating_range_pedal_MAX ) )
+		  {
+			  if(  potentiometer_value_num  < operating_range_pedal_MIN )
+			  	gas_percent = 0;
+
+			  else gas_percent = 100;
+
+
+		  }
+
+
+		  else
+		  {
+			  gas_percent = (potentiometer_value_num - operating_range_pedal_MIN) * 100 / (operating_range_pedal_MAX - operating_range_pedal_MIN);
+		  }
+
+
+
+	  }
+
+
+
 
 	  char msg[64];
-	  int len = snprintf(msg, sizeof(msg), "ADC = %lu, U = %lu mV\r\n", surowe, mV);
+	  int len = snprintf(msg, sizeof(msg), "ADC = %lu, U = %lu mV, Gas = %lu%% \r\n", potentiometer_value_num, mV, gas_percent );
 	  HAL_UART_Transmit(&hcom_uart[COM1], (uint8_t *)msg, len, 10);
 	  HAL_Delay(200);
 
